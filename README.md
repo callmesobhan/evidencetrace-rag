@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/callmesobhan/evidencetrace-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/callmesobhan/evidencetrace-rag/actions/workflows/ci.yml)
 [![Reproduce](https://github.com/callmesobhan/evidencetrace-rag/actions/workflows/reproduce.yml/badge.svg)](https://github.com/callmesobhan/evidencetrace-rag/actions/workflows/reproduce.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-indigo.svg)](LICENSE)
+[![License: Non-Commercial (Research & Personal)](https://img.shields.io/badge/License-Non--Commercial%20(Research%20%26%20Personal)-f59e0b.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![NLP](https://img.shields.io/badge/Stack-LlamaIndex%20%7C%20BERT%20%7C%20Provenance-10b981)](#four-guarantees-and-what-each-one-does-not-promise)
 
@@ -258,7 +258,7 @@ See [docs/roadmap.md](docs/roadmap.md) for the plan.
 
 ## License
 
-Code and original annotations: [MIT](LICENSE), copyright Sobhan Shahbazi. The quoted sentences in `data/m1/` come from 166
+Code and original annotations: **[Non-Commercial Personal & Academic Research License (NC-PARL 1.0)](LICENSE)**, copyright (c) 2026 Sobhan Shahbazi (free for personal use and non-commercial research with citation: `Sobhan Shahbazi (2026). evidencetrace-rag. https://github.com/callmesobhan/evidencetrace-rag`; commercial use requires a written license). The quoted sentences in `data/m1/` come from 166
 CC BY articles and keep their authors' licence and attribution requirement: see [data/m1/ATTRIBUTION.md](data/m1/ATTRIBUTION.md).
-The full text of 164 of those articles is in `data/raw/` under CC BY 4.0, not MIT: see [data/raw/NOTICE.md](data/raw/NOTICE.md) for the licence check,
+The full text of 164 of those articles is in `data/raw/` under CC BY 4.0, not NC-PARL: see [data/raw/NOTICE.md](data/raw/NOTICE.md) for the licence check,
 the two articles not committed (their licence terms conflict), and the changes made to each file.

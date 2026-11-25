@@ -7,14 +7,14 @@ name = "evidencetrace-rag"
 version = "0.1.0"
 description = "Verifiable scientific evidence extraction: quantitative findings traced to source spans, checked for conflicts, with abstention."
 readme = "README.md"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 authors = [{ name = "Sobhan Shahbazi" }]
 requires-python = ">=3.11"
 keywords = ["evidence extraction", "RAG", "scientific literature", "provenance", "abstention", "NLP"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",

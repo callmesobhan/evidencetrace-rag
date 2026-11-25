@@ -55,6 +55,10 @@ def detect_attribution(sentence: str, section: str) -> Attribution:
 def make_tagger(cfg: ExtractionConfig) -> FieldTagger:
     if cfg.tagger == "rules":
         return RuleFieldTagger()
+    if cfg.tagger == "pico":
+        from evidencetrace.extraction.pico_binder import ClinicalPICOFieldTagger
+
+        return ClinicalPICOFieldTagger()
     if cfg.tagger == "bert":
         from evidencetrace.extraction.bert_tagger import BertFieldTagger
 

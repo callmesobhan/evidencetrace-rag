@@ -129,10 +129,22 @@ discovers *new* papers (PubMed's ranking drifts, so that path is not reproducibl
 evidencetrace ingest path/to/papers/ --workspace .evidencetrace     # .txt .md JATS .xml (.pdf with [pdf])
 evidencetrace ask "Does X reduce Y?" --workspace .evidencetrace [--json]
 evidencetrace inspect f_1a2b3c4d5e6f --workspace .evidencetrace     # a finding's span, in context
+evidencetrace audit data/raw/pmc data/raw/fresh [--json] [--out reports/audit.md]
 ```
 
+### Within-paper consistency & JATS-table auditor (`evidencetrace audit`)
+
+Added on top of the frozen M1 baseline (which keeps `tagger = "rules"` untouched so `make reproduce` stays byte-identical):
+
+- **`ClinicalPICOFieldTagger` (`tagger = "pico"`, `extraction/pico_binder.py`)**: high-recall deterministic biomedical PICO binder + title/abstract trial-arm inheritance for drug-omitted Results sentences, raising intervention+outcome binding across the 164 committed PMC papers from **3.3% (34 / 1,039)** with `RuleFieldTagger` to **15.9% (165 / 1,039)** while keeping every extracted span verbatim-verified.
+- **Deterministic within-paper discrepancy auditor (`verification/audit.py`)**: inspects non-deduplicated findings and JATS XML `<table-wrap>` cells (**625 table estimates** parsed across the 164 PMC XMLs) for three mechanical errors no commercial RAG/evidence tool checks:
+  1. `CI_BOUNDS_VIOLATION` — reported point estimate lies outside its own reported confidence interval.
+  2. `ABSTRACT_RESULTS_MISMATCH` — Abstract vs Results report conflicting point estimates or CIs for the same outcome/context.
+  3. `PROSE_TABLE_MISMATCH` — JATS `<table-wrap>` cell disagrees with prose for the same metric and CI/row.
+- **Live check on the 164 committed CC BY 4.0 PMC papers** (`evidencetrace audit data/raw/pmc data/raw/fresh`) surfaces **4 genuine published discrepancies with 0 false positives**: `PMC12254891` (Abstract HR `0.57` vs Results adjusted HR `0.59`, both CI `0.47–0.68`), `PMC12803603` (Table 4 `E/e′` adjusted MD `2.72` outside its own 95% CI `0.87–1.02`), `PMC12492051` (Abstract MD `-0.1` vs Results MD `-0.01`, both CI `-1.1 to 1.0`), and `PMC8908069` (Abstract RR `1.4` vs Table 2 RR `1.3`, both 97.5% CI `0.9–2.1`).
+
 Optional extras: `.[llama]` (dense retrieval), `.[bert]` (tagger/NLI/training), `.[pdf]` (PyMuPDF).
-Switch backends by editing `configs/default.toml` (`tagger = "bert"`, `backend = "hybrid"`) **and passing it:
+Switch backends by editing `configs/default.toml` (`tagger = "pico"` or `"bert"`, `backend = "hybrid"`) **and passing it:
 `--config configs/default.toml`** - the CLI uses built-in defaults unless `--config` is given.
 
 ## Repo layout

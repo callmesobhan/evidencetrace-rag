@@ -10,7 +10,7 @@ from typing import Any
 
 @dataclass
 class ExtractionConfig:
-    tagger: str = "rules"  # "rules" | "bert"
+    tagger: str = "rules"  # "rules" | "pico" | "bert"
     bert_model: str = "allenai/scibert_scivocab_uncased"
 
 
@@ -56,7 +56,7 @@ class ConfigError(ValueError):
 
 # values that are checked when a config is loaded (a typo must fail at load time, not deep inside ingest/ask)
 _CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
-    ("extraction", "tagger"): ("rules", "bert"),
+    ("extraction", "tagger"): ("rules", "pico", "bert"),
     ("retrieval", "backend"): ("lexical", "hybrid"),
     ("retrieval", "rarity_unit"): ("findings", "papers"),
     ("abstention", "conflict_mode"): ("report", "abstain"),

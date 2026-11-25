@@ -1,8 +1,9 @@
-"""Command line: ``evidencetrace ingest | ask | inspect | eval``."""
+"""Command line: ``evidencetrace ingest | ask | inspect | eval | audit``."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -59,6 +60,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ev.add_argument("--out", default="reports")
     p_ev.add_argument("--config", default=None)
 
+    p_aud = sub.add_parser(
+        "audit",
+        help="audit papers for within-paper numeric discrepancies (Abstract vs Results vs JATS Tables) and cross-study conflicts",
+    )
+    p_aud.add_argument("paths", nargs="+", help="paper files or directories")
+    p_aud.add_argument("--json", action="store_true", help="emit the audit report as JSON")
+    p_aud.add_argument("--out", default=None, help="optional path to write the report")
+    p_aud.add_argument("--config", default=None, help="TOML config (uses [conflicts] thresholds)")
+
     args = parser.parse_args(argv)
     try:
         return _run(args)
@@ -114,6 +124,25 @@ def _run(args: argparse.Namespace) -> int:
         json_path, md_path = write_reports(report, Path(args.out))
         print(Path(md_path).read_text(encoding="utf-8"))
         print(f"\nwrote {json_path} and {md_path}")
+        return 0
+
+    if args.cmd == "audit":
+        from evidencetrace.verification.audit import audit_corpus
+
+        missing = [p for p in args.paths if not Path(p).exists()]
+        if missing:
+            raise CliError(f"path not found: {', '.join(missing)} (relative paths are resolved from {Path.cwd()})")
+        audit_rep = audit_corpus(args.paths, conflict_cfg=cfg.conflicts)
+        if audit_rep.documents == 0:
+            raise CliError(f"no papers found under {', '.join(args.paths)}; supported file types: {', '.join(sorted(SUPPORTED))}")
+        text = json.dumps(audit_rep.to_dict(), indent=2) if args.json else audit_rep.to_markdown()
+        if args.out:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(text, encoding="utf-8")
+            print(f"wrote {out_path}")
+        else:
+            print(text)
         return 0
     return 2
 

@@ -68,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     p_aud.add_argument("--json", action="store_true", help="emit the audit report as JSON")
     p_aud.add_argument("--out", default=None, help="optional path to write the report")
     p_aud.add_argument("--config", default=None, help="TOML config (uses [conflicts] thresholds)")
+    p_aud.add_argument(
+        "--tagger",
+        choices=("rules", "pico", "medgemma"),
+        default="pico",
+        help="field tagger backend (default: pico; pass medgemma for local Ollama MedGemma 2)",
+    )
+    p_aud.add_argument("--medgemma-model", default="medgemma2", help="Ollama model tag for --tagger medgemma")
 
     args = parser.parse_args(argv)
     try:
@@ -127,12 +134,22 @@ def _run(args: argparse.Namespace) -> int:
         return 0
 
     if args.cmd == "audit":
+        from evidencetrace.extraction.extractor import make_tagger
         from evidencetrace.verification.audit import audit_corpus
 
         missing = [p for p in args.paths if not Path(p).exists()]
         if missing:
             raise CliError(f"path not found: {', '.join(missing)} (relative paths are resolved from {Path.cwd()})")
-        audit_rep = audit_corpus(args.paths, conflict_cfg=cfg.conflicts)
+        cfg.extraction.tagger = args.tagger
+        cfg.extraction.medgemma_model = args.medgemma_model
+        active_tagger = make_tagger(cfg.extraction)
+        mg_client = getattr(active_tagger, "_client", None) if args.tagger == "medgemma" else None
+        audit_rep = audit_corpus(
+            args.paths,
+            conflict_cfg=cfg.conflicts,
+            tagger=active_tagger,
+            medgemma_client=mg_client,
+        )
         if audit_rep.documents == 0:
             raise CliError(f"no papers found under {', '.join(args.paths)}; supported file types: {', '.join(sorted(SUPPORTED))}")
         text = json.dumps(audit_rep.to_dict(), indent=2) if args.json else audit_rep.to_markdown()

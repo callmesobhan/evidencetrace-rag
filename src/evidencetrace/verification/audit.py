@@ -18,7 +18,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from evidencetrace.config import ConflictConfig
 from evidencetrace.extraction.candidates import find_effect_candidates
@@ -460,13 +460,15 @@ def audit_corpus(
     paths: list[Path | str],
     *,
     conflict_cfg: ConflictConfig | None = None,
+    tagger: Any | None = None,
+    medgemma_client: Any | None = None,
 ) -> CorpusAuditReport:
     """Run full PICO-bound cross-study conflict detection + within-paper discrepancy audit on a corpus."""
     files: list[Path] = []
     for p in map(Path, paths):
         files += sorted(q for q in p.rglob("*") if q.suffix.lower() in SUPPORTED) if p.is_dir() else [p]
 
-    tagger = ClinicalPICOFieldTagger()
+    active_tagger = tagger or ClinicalPICOFieldTagger()
     all_own_deduped: list[Finding] = []
     all_discrepancies: list[InternalDiscrepancy] = []
     total_table_ests = 0
@@ -474,13 +476,38 @@ def audit_corpus(
     for fp in files:
         doc = parse_file(fp)
         xml_text = fp.read_text(encoding="utf-8-sig") if fp.suffix.lower() == ".xml" else None
-        raw_f = extract_findings(doc, tagger, dedupe_findings=False)
+        raw_f = extract_findings(doc, active_tagger, dedupe_findings=False)
         discs, t_ests = audit_paper_consistency(doc, raw_findings=raw_f, xml_text=xml_text)
         all_discrepancies.extend(discs)
         total_table_ests += len(t_ests)
 
         deduped = dedupe(raw_f)
         enriched = enrich_document_pico(doc, deduped)
+        if medgemma_client is not None:
+            from evidencetrace.extraction.medgemma_tagger import infer_document_arms_with_medgemma
+
+            need_arm = any(
+                f.attribution is Attribution.OWN and f.outcome and not f.intervention for f in enriched
+            )
+            if need_arm:
+                abstract = ""
+                for sec in doc.sections:
+                    if sec.name == "abstract":
+                        abstract = doc.text[sec.start : min(sec.end, sec.start + 2200)]
+                        break
+                mg_int, mg_cmp = infer_document_arms_with_medgemma(doc.title, abstract, medgemma_client)
+                if mg_int:
+                    enriched = [
+                        f.model_copy(
+                            update={
+                                **({"intervention": mg_int} if not f.intervention else {}),
+                                **({"comparator": mg_cmp} if not f.comparator and mg_cmp else {}),
+                            }
+                        )
+                        if f.attribution is Attribution.OWN and f.outcome
+                        else f
+                        for f in enriched
+                    ]
         all_own_deduped.extend(f for f in enriched if f.attribution is Attribution.OWN)
 
     cfg = conflict_cfg or ConflictConfig()

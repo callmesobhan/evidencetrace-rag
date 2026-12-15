@@ -143,6 +143,28 @@ Added on top of the frozen M1 baseline (which keeps `tagger = "rules"` untouched
   3. `PROSE_TABLE_MISMATCH` — JATS `<table-wrap>` cell disagrees with prose for the same metric and CI/row.
 - **Live check on the 164 committed CC BY 4.0 PMC papers** (`evidencetrace audit data/raw/pmc data/raw/fresh`) surfaces **4 genuine published discrepancies with 0 false positives**: `PMC12254891` (Abstract HR `0.57` vs Results adjusted HR `0.59`, both CI `0.47–0.68`), `PMC12803603` (Table 4 `E/e′` adjusted MD `2.72` outside its own 95% CI `0.87–1.02`), `PMC12492051` (Abstract MD `-0.1` vs Results MD `-0.01`, both CI `-1.1 to 1.0`), and `PMC8908069` (Abstract RR `1.4` vs Table 2 RR `1.3`, both 97.5% CI `0.9–2.1`).
 
+### Local MedGemma 2 PICO Tagger & Semantic NLI Verifier (`--tagger medgemma`)
+
+Zero-dependency local [MedGemma 2](https://developers.google.com/health-ai-developer-foundations/medgemma) integration (via Ollama `/api/chat`) that preserves all deterministic provenance and freeze guarantees (`tagger = "rules"` remains default):
+
+- **`MedGemmaPICOFieldTagger` (`extraction/medgemma_tagger.py`)**: extracts clinical PICO fields (`intervention`, `comparator`, `outcome`, `population`) + document-level trial arms and mechanically locks every accepted string to exact character offsets (`snap_to_source_span`) so ungrounded LLM phrases are automatically rejected before reaching `Verifier(require_fields_in_span=True)`.
+- **`MedGemmaNLIVerifier` (`verification/entailment.py`)**: checks whether the cited source sentence semantically entails the structured claim — catching swapped intervention/comparator arms and cross-outcome attribution errors that pass substring-based provenance checks.
+
+**Verified 3-way gain audit** (`scripts/audit_medgemma_gain.py` on 10 real CC BY 4.0 PMC clinical papers = 68 findings + 8 adversarial NLI traps):
+- *Computational config*: Local **MedGemma 2 E4B** (`ollama pull medgemma2`, Apple Silicon 16 GB unified memory, `temperature=0.0`, `think=False`); GPU **MedGemma 2 26B MoE** (`ollama pull medgemma2:26b`, NVIDIA Tesla T4 15 GB VRAM with `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q4_0`, `num_ctx=2048–4096`, `temperature=0.0`, `think=False`).
+
+| Metric | `rules` (M1) | `pico` (`v2`) | MedGemma 2 E4B (Local) | MedGemma 2 26B MoE (Colab T4) |
+| :--- | :---: | :---: | :---: | :---: |
+| **PICO Both-Bound Fill Rate (68 real PMC findings)** | `11.8%` (8/68) | `47.1%` (32/68) | **`100.0%` (68/68)** | **`100.0%` (68/68)** |
+| **Mechanical Span-Verifier Pass Rate** | `100.0%` | `100.0%` | **`100.0%`** (6 ungrounded rejected) | **`100.0%`** (4 ungrounded rejected) |
+| **Adversarial NLI Entailment Accuracy (8 cases)** | `50.0%` (4/8) | `50.0%` (4/8) | **`100.0%` (8/8)** | **`100.0%` (8/8)** |
+
+```bash
+ollama pull medgemma2
+evidencetrace audit data/raw/pmc --tagger medgemma --medgemma-model medgemma2
+python scripts/audit_medgemma_gain.py --model medgemma2 --max-papers 10
+```
+
 Optional extras: `.[llama]` (dense retrieval), `.[bert]` (tagger/NLI/training), `.[pdf]` (PyMuPDF).
 Switch backends by editing `configs/default.toml` (`tagger = "pico"` or `"bert"`, `backend = "hybrid"`) **and passing it:
 `--config configs/default.toml`** - the CLI uses built-in defaults unless `--config` is given.

@@ -59,6 +59,13 @@ def make_tagger(cfg: ExtractionConfig) -> FieldTagger:
         from evidencetrace.extraction.pico_binder import ClinicalPICOFieldTagger
 
         return ClinicalPICOFieldTagger()
+    if cfg.tagger == "medgemma":
+        from evidencetrace.extraction.medgemma_tagger import MedGemmaPICOFieldTagger
+
+        return MedGemmaPICOFieldTagger(
+            model=cfg.medgemma_model,
+            base_url=cfg.medgemma_base_url,
+        )
     if cfg.tagger == "bert":
         from evidencetrace.extraction.bert_tagger import BertFieldTagger
 
